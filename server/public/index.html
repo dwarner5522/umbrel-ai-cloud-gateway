@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="theme-color" content="#15191e" />
+		<title>Local AI Cloud Compute Gateway</title>
+		<link rel="icon" type="image/svg+xml" href="icon.svg" />
+		<link rel="stylesheet" href="style.css" />
+	</head>
+	<body>
+		<header class="masthead">
+			<div class="wrap brand">
+				<img src="icon.svg" alt="" width="46" height="46" />
+				<div>
+					<h1>Local AI Cloud Compute Gateway</h1>
+					<p>Your own AI first, paid cloud models only when it needs them</p>
+				</div>
+				<span class="pill" id="pill" role="status">Loading</span>
+			</div>
+		</header>
+
+		<main class="wrap">
+			<div class="notice bad" id="offline" hidden>Can't reach the app. Trying again.</div>
+
+			<section class="card" id="login" hidden>
+				<h2>Log in</h2>
+				<p class="hint">This password protects your cloud accounts. To find it, open the menu of this app's icon on your Umbrel and choose "Show default credentials".</p>
+				<form class="grid">
+					<label class="wide">Password<input name="password" type="password" autocomplete="current-password" required /></label>
+					<button class="primary wide">Log in</button>
+				</form>
+				<p class="hint result" role="status"></p>
+			</section>
+
+			<div id="app" hidden>
+				<div class="stack">
+					<section class="card" id="switch">
+						<div class="row">
+							<h2 id="switch-title"></h2>
+							<button class="power" id="switch-button"></button>
+						</div>
+						<p class="hint" id="switch-text"></p>
+						<div class="figures">
+							<div><span>Spent in 24 hours</span><b id="spent-day">–</b></div>
+							<div><span>Spent in 30 days</span><b id="spent-month">–</b></div>
+							<div><span>Answered locally, 30 days</span><b id="count-local">–</b></div>
+							<div><span>Sent to the cloud, 30 days</span><b id="count-cloud">–</b></div>
+						</div>
+						<p class="hint result" id="switch-result" role="status"></p>
+					</section>
+
+					<section class="card">
+						<h2>Cloud service</h2>
+						<p class="hint" id="choice"></p>
+						<form class="field" id="search">
+							<input name="text" aria-label="Search models" placeholder="Search models" autocomplete="off" spellcheck="false" />
+							<button>Search</button>
+							<button type="button" id="refresh">Refresh prices</button>
+						</form>
+						<div id="prices"></div>
+						<p class="hint" id="prices-note"></p>
+						<p class="hint result" id="choice-result" role="status"></p>
+						<button id="test" hidden>Send a test request</button>
+					</section>
+
+					<section class="card">
+						<h2>Accounts</h2>
+						<p class="hint">Enter an API key for each service you want to use. You pay the service directly. Keys stay on your Umbrel.</p>
+						<div id="services"></div>
+						<form class="grid" id="service-form" hidden>
+							<h2 class="wide" id="service-title"></h2>
+							<label class="wide">API key<input name="key" type="password" autocomplete="off" /></label>
+							<label data-for="runpod_own">Endpoint ID<input name="endpoint" autocomplete="off" spellcheck="false" /></label>
+							<label data-for="custom">Address<input name="base" autocomplete="off" spellcheck="false" placeholder="https://api.example.com/v1" /></label>
+							<label data-for="runpod_own custom">Model<input name="model" autocomplete="off" spellcheck="false" placeholder="Qwen/Qwen4-35B-A3B" /></label>
+							<label data-for="runpod_own">GPU price, $ per hour<input name="hourly" type="number" min="0.01" max="100" step="any" /></label>
+							<label data-for="custom">$ per million tokens in<input name="in" type="number" min="0" max="1000" step="any" /></label>
+							<label data-for="custom">$ per million tokens out<input name="out" type="number" min="0" max="1000" step="any" /></label>
+							<p class="hint wide" data-for="runpod_own">Runpod also bills the time a worker starts and idles, which the app can't see in full. Keep the idle timeout short and set active workers to 0.</p>
+							<button class="primary">Save</button>
+							<button type="button" id="service-cancel">Cancel</button>
+						</form>
+						<p class="hint result" id="service-result" role="status"></p>
+					</section>
+
+					<section class="card">
+						<h2>Local AI</h2>
+						<p class="hint" id="local-state" role="status"></p>
+						<form class="grid" id="local-form">
+							<label>Address of Ollama or another AI server<input name="url" autocomplete="off" spellcheck="false" placeholder="http://10.0.0.5:11434" required /></label>
+							<label>Context it can handle, in tokens<input name="context" type="number" min="1024" step="1" required /></label>
+							<button>Save and check</button>
+						</form>
+						<p class="hint result" id="local-result" role="status"></p>
+						<details>
+							<summary>Let Ollama on another computer answer</summary>
+							<p class="hint">Ollama only listens to its own computer at first, and often loads models with a short context. On Linux, run this there:</p>
+							<pre id="ollama-command"></pre>
+							<p class="hint">Everyone on your network can then use that Ollama, so allow port 11434 only from your Umbrel if the computer has a firewall.</p>
+						</details>
+					</section>
+
+					<section class="card">
+						<h2>When to use the cloud</h2>
+						<form class="grid" id="rules-form">
+							<label class="check"><input name="long" type="checkbox" /><span>The request is too long for the local AI's context</span></label>
+							<label class="check"><input name="down" type="checkbox" /><span>The local AI can't be reached or fails</span></label>
+							<label class="check"><input name="busy" type="checkbox" /><span>The local AI is still busy with another request after this many seconds:</span></label>
+							<label>Seconds to wait<input name="busy_seconds" type="number" min="1" max="600" step="1" required /></label>
+							<button>Save rules</button>
+						</form>
+						<p class="hint result" id="rules-result" role="status"></p>
+						<form class="grid" id="limits-form">
+							<h2 class="wide">Spending limits</h2>
+							<label>$ in 24 hours<input name="day" type="number" min="0" step="any" required /></label>
+							<label>$ in 30 days<input name="month" type="number" min="0" step="any" required /></label>
+							<label>Longest cloud reply, in tokens<input name="reply" type="number" min="256" max="200000" step="1" required /></label>
+							<p class="hint wide">A request is only sent if the most it could cost still fits both limits. Thinking counts as part of the reply.</p>
+							<button>Save limits</button>
+						</form>
+						<p class="hint result" id="limits-result" role="status"></p>
+					</section>
+
+					<section class="card">
+						<h2>Your AI programs</h2>
+						<p class="hint">Give each program its own access, and use the address here in place of your local AI's. A program that may not use the cloud always stays local.</p>
+						<div id="clients"></div>
+						<form class="grid" id="client-form">
+							<label>Name<input name="name" maxlength="40" placeholder="Open WebUI" autocomplete="off" required /></label>
+							<label class="check"><input name="cloud" type="checkbox" checked /><span>May use the cloud</span></label>
+							<button>Add program</button>
+						</form>
+						<p class="hint result" id="client-result" role="status"></p>
+					</section>
+
+					<details class="card">
+						<summary>Recent requests</summary>
+						<p class="hint">Only sizes and costs are kept, never what was asked or answered.</p>
+						<div id="recent"></div>
+					</details>
+				</div>
+			</div>
+		</main>
+		<footer>Whatever goes to the cloud is read by the service you chose, under its own privacy terms.</footer>
+		<script src="app.js"></script>
+	</body>
+</html>
